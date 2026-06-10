@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Student Performance Analyzer{% endblock %}</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        dark: {
+                            main: '#0B1120',
+                            card: '#0F172A',
+                            border: 'rgba(51, 65, 85, 0.5)'
+                        },
+                        brand: {
+                            500: '#6366F1',
+                            600: '#4F46E5',
+                            glow: 'rgba(99, 102, 241, 0.5)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-dark-main text-slate-200 antialiased flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 glass border-r border-slate-700/50 flex flex-col h-full shrink-0 z-20 relative shadow-2xl shadow-brand-500/10">
+        <div class="h-16 flex items-center px-6 border-b border-slate-700/50">
+            <i class="fa-solid fa-graduation-cap text-brand-500 text-2xl mr-3" style="filter: drop-shadow(0 0 8px rgba(99,102,241,0.5));"></i>
+            <span class="text-white font-bold text-lg tracking-wide">EduAnalytics</span>
+        </div>
+        
+        <nav class="flex-1 py-6 px-3 space-y-2 overflow-y-auto">
+            <a href="{{ url_for('index') }}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:text-white {% if request.endpoint == 'index' %}active{% endif %}">
+                <i class="fa-solid fa-chart-pie w-6"></i> <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('upload') }}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:text-white {% if request.endpoint == 'upload' %}active{% endif %}">
+                <i class="fa-solid fa-cloud-arrow-up w-6"></i> <span>Upload Data</span>
+            </a>
+            <a href="{{ url_for('eda') }}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:text-white {% if request.endpoint == 'eda' %}active{% endif %}">
+                <i class="fa-solid fa-chart-line w-6"></i> <span>Data Analysis</span>
+            </a>
+            <a href="{{ url_for('train') }}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:text-white {% if request.endpoint == 'train' or request.endpoint == 'results' %}active{% endif %}">
+                <i class="fa-solid fa-brain w-6"></i> <span>Train Model</span>
+            </a>
+            <a href="{{ url_for('predictions') }}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:text-white {% if request.endpoint == 'predictions' %}active{% endif %}">
+                <i class="fa-solid fa-users-viewfinder w-6"></i> <span>At-Risk Students</span>
+            </a>
+            <a href="{{ url_for('reports') }}" class="sidebar-link flex items-center px-3 py-2.5 rounded-lg text-slate-300 hover:text-white {% if request.endpoint == 'reports' %}active{% endif %}">
+                <i class="fa-solid fa-file-pdf w-6"></i> <span>Reports</span>
+            </a>
+        </nav>
+        
+        <div class="p-4 border-t border-slate-700/50">
+            <div class="text-xs text-slate-500 text-center">Version 1.0</div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col h-full overflow-hidden relative">
+        <!-- Top Navbar -->
+        <header class="h-16 glass border-b border-slate-700/50 flex items-center justify-between px-8 z-10">
+            <h2 class="text-white font-semibold text-xl">{% block page_title %}Dashboard{% endblock %}</h2>
+            <div class="flex items-center space-x-4">
+                <button class="text-slate-400 hover:text-white transition"><i class="fa-regular fa-bell"></i></button>
+                <div class="w-8 h-8 rounded-full bg-indigo-500/20 border border-indigo-500/50 flex items-center justify-center text-indigo-400">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Scrollable Area -->
+        <main class="flex-1 overflow-y-auto p-8 relative z-0" id="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-20 right-8 z-50 flex flex-col items-end pointer-events-none"></div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/animations.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    
+    {% block extra_js %}{% endblock %}
+
+    <script>
+        // Flash messages integration
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    // Assuming 'error' category maps to 'error' type for toast
+                    showToast("{{ message }}", "{{ 'error' if category == 'error' else 'success' }}");
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </script>
+</body>
+</html>

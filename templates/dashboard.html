@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Student Performance Analyzer{% endblock %}
+{% block page_title %}Overview{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8">
+
+    <!-- Hero Section -->
+    <div class="premium-card relative overflow-hidden bg-gradient-to-br from-indigo-900/40 to-slate-800/40">
+        <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiPgo8cmVjdCB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiLz4KPC9zdmc+')] opacity-20"></div>
+        <div class="relative z-10 flex flex-col md:flex-row items-center justify-between">
+            <div class="mb-6 md:mb-0">
+                <h1 class="text-3xl font-bold text-white mb-2">Welcome to EduAnalytics</h1>
+                <p class="text-slate-400 max-w-lg">Advanced predictive insights for student performance. Identify at-risk students early using machine learning.</p>
+                <div class="mt-6 flex space-x-4">
+                    <a href="{{ url_for('upload') }}" class="btn-primary px-5 py-2.5 rounded-lg font-medium text-sm inline-flex items-center">
+                        <i class="fa-solid fa-cloud-arrow-up mr-2"></i> Upload Data
+                    </a>
+                    <a href="{{ url_for('eda') }}" class="glass px-5 py-2.5 rounded-lg font-medium text-sm text-white hover:bg-white/10 transition inline-flex items-center">
+                        <i class="fa-solid fa-chart-line mr-2"></i> Explore
+                    </a>
+                </div>
+            </div>
+            
+            {% if stats.total_datasets == 0 %}
+            <div class="flex-shrink-0 w-48 h-48 relative">
+                <!-- Pure SVG Illustration for empty state -->
+                <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full drop-shadow-2xl">
+                    <path fill="#6366F1" d="M42.7,-73.4C54.4,-65.4,62.4,-51.7,71.2,-38.3C79.9,-24.8,89.3,-12.4,87.6,-0.9C85.8,10.5,72.9,21,63.6,33.5C54.2,46,48.4,60.5,37.6,70.5C26.8,80.5,11.1,86,-4.8,93.9C-20.7,101.8,-36.8,112.2,-48.3,105.7C-59.8,99.2,-66.8,75.8,-73.1,56.1C-79.5,36.4,-85.2,20.4,-84.9,5.1C-84.7,-10.1,-78.6,-24.7,-71,-37.2C-63.5,-49.7,-54.6,-60,-43,-68.2C-31.4,-76.4,-15.7,-82.5,-0.3,-82C15.1,-81.5,30.9,-81.4,42.7,-73.4Z" transform="translate(100 100) scale(0.9)" opacity="0.3" class="animate-pulse" />
+                    <circle cx="100" cy="100" r="40" fill="none" stroke="#4F46E5" stroke-width="4" stroke-dasharray="10 5" class="animate-[spin_10s_linear_infinite]" />
+                    <rect x="80" y="80" width="40" height="40" rx="8" fill="#10B981" transform="rotate(45 100 100)" />
+                    <path d="M90 100 L97 107 L115 88" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="premium-card flex items-center p-5">
+            <div class="w-12 h-12 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-500 text-xl mr-4">
+                <i class="fa-solid fa-database"></i>
+            </div>
+            <div>
+                <p class="text-sm text-slate-400 mb-1">Total Datasets</p>
+                <h3 class="text-2xl font-bold text-white stat-number" data-target="{{ stats.total_datasets }}">0</h3>
+            </div>
+        </div>
+        <div class="premium-card flex items-center p-5">
+            <div class="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500 text-xl mr-4">
+                <i class="fa-solid fa-users"></i>
+            </div>
+            <div>
+                <p class="text-sm text-slate-400 mb-1">Total Students</p>
+                <h3 class="text-2xl font-bold text-white stat-number" data-target="{{ stats.total_students }}">0</h3>
+            </div>
+        </div>
+        <div class="premium-card flex items-center p-5">
+            <div class="w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500 text-xl mr-4">
+                <i class="fa-solid fa-star"></i>
+            </div>
+            <div>
+                <p class="text-sm text-slate-400 mb-1">Avg Final Grade (G3)</p>
+                <h3 class="text-2xl font-bold text-white stat-number" data-target="{{ stats.avg_grade }}">0</h3>
+            </div>
+        </div>
+        <div class="premium-card flex items-center p-5">
+            <div class="w-12 h-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-500 text-xl mr-4">
+                <i class="fa-solid fa-brain"></i>
+            </div>
+            <div>
+                <p class="text-sm text-slate-400 mb-1">Trained Models</p>
+                <h3 class="text-2xl font-bold text-white stat-number" data-target="{{ stats.total_models }}">0</h3>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Uploads -->
+    <div class="premium-card">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-lg font-semibold text-white">Recent Datasets</h3>
+            <a href="{{ url_for('upload') }}" class="text-indigo-400 hover:text-indigo-300 text-sm">View All <i class="fa-solid fa-arrow-right ml-1"></i></a>
+        </div>
+        
+        {% if datasets %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left custom-table">
+                <thead>
+                    <tr class="text-slate-400 text-sm border-b border-slate-700/50">
+                        <th class="pb-3 px-4 font-medium">Filename</th>
+                        <th class="pb-3 px-4 font-medium">Rows</th>
+                        <th class="pb-3 px-4 font-medium">Upload Date</th>
+                        <th class="pb-3 px-4 font-medium text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm text-slate-300">
+                    {% for ds in datasets %}
+                    <tr class="border-b border-slate-800 last:border-0">
+                        <td class="py-4 px-4 flex items-center">
+                            <i class="fa-solid fa-file-csv text-indigo-400 mr-3 text-lg"></i>
+                            {{ ds.filename }}
+                        </td>
+                        <td class="py-4 px-4">{{ ds.row_count }}</td>
+                        <td class="py-4 px-4">{{ ds.upload_date.split('.')[0] }}</td>
+                        <td class="py-4 px-4 text-right space-x-2">
+                            <a href="{{ url_for('eda') }}" class="text-slate-400 hover:text-indigo-400" title="Analyze"><i class="fa-solid fa-chart-bar"></i></a>
+                            <a href="{{ url_for('train') }}" class="text-slate-400 hover:text-emerald-400" title="Train Model"><i class="fa-solid fa-brain"></i></a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-10">
+            <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-500 text-2xl">
+                <i class="fa-solid fa-folder-open"></i>
+            </div>
+            <h4 class="text-white font-medium mb-1">No Data Available</h4>
+            <p class="text-slate-500 text-sm mb-4">Upload your first dataset to start analyzing.</p>
+            <a href="{{ url_for('upload') }}" class="btn-primary px-4 py-2 rounded-lg text-sm">Upload CSV</a>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Model Results | Student Performance Analyzer{% endblock %}
+{% block page_title %}Model Evaluation Dashboard{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-8" id="results-container">
+
+    {% if not model_id %}
+    <div class="premium-card flex flex-col items-center justify-center py-20 text-center">
+        <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-4 text-slate-500 text-2xl">
+            <i class="fa-solid fa-brain"></i>
+        </div>
+        <h3 class="text-xl font-medium text-white mb-2">No Model Found</h3>
+        <p class="text-slate-400 mb-6 max-w-md">Train a model first to view evaluation metrics and feature importance.</p>
+        <a href="{{ url_for('train') }}" class="btn-primary px-6 py-2.5 rounded-lg text-sm">Train Model</a>
+    </div>
+    {% else %}
+    
+    <!-- Header Summary -->
+    <div class="glass p-6 rounded-xl border border-slate-700/50 flex flex-col md:flex-row justify-between items-center mb-8">
+        <div>
+            <h2 class="text-2xl font-bold text-white mb-1" id="model-name-display">Loading Model...</h2>
+            <p class="text-slate-400 text-sm">Trained on <span id="model-date" class="text-slate-300"></span></p>
+        </div>
+        <div class="mt-4 md:mt-0 flex space-x-4">
+            <a href="{{ url_for('train') }}" class="px-4 py-2 rounded-lg text-sm text-slate-300 hover:text-white hover:bg-slate-800 transition">
+                <i class="fa-solid fa-arrow-left mr-2"></i> Train New Model
+            </a>
+            <a href="{{ url_for('predictions') }}" class="btn-primary px-4 py-2 rounded-lg text-sm flex items-center">
+                View Predictions <i class="fa-solid fa-arrow-right ml-2"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Metrics Gauges -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div class="premium-card text-center p-6">
+            <h4 class="text-sm font-medium text-slate-400 mb-2">Accuracy</h4>
+            <div class="text-4xl font-bold text-indigo-400 stat-number" id="metric-accuracy">0</div>
+        </div>
+        <div class="premium-card text-center p-6">
+            <h4 class="text-sm font-medium text-slate-400 mb-2">Precision</h4>
+            <div class="text-4xl font-bold text-emerald-400 stat-number" id="metric-precision">0</div>
+        </div>
+        <div class="premium-card text-center p-6">
+            <h4 class="text-sm font-medium text-slate-400 mb-2">Recall</h4>
+            <div class="text-4xl font-bold text-amber-400 stat-number" id="metric-recall">0</div>
+        </div>
+        <div class="premium-card text-center p-6">
+            <h4 class="text-sm font-medium text-slate-400 mb-2">F1-Score</h4>
+            <div class="text-4xl font-bold text-rose-400 stat-number" id="metric-f1">0</div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+        <!-- Feature Importance -->
+        <div class="premium-card">
+            <h3 class="text-lg font-semibold text-white mb-4 border-b border-slate-700/50 pb-3">Feature Importance</h3>
+            <div class="h-80 relative">
+                <canvas id="chart-importance"></canvas>
+            </div>
+        </div>
+
+        <!-- Confusion Matrix -->
+        <div class="premium-card">
+            <h3 class="text-lg font-semibold text-white mb-4 border-b border-slate-700/50 pb-3">Confusion Matrix</h3>
+            <div class="flex items-center justify-center h-80 bg-slate-900/50 rounded-lg p-4 overflow-auto">
+                <table class="w-full text-center border-collapse" id="cm-table">
+                    <!-- Populated via JS -->
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if model_id %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const modelId = {{ model_id }};
+        
+        fetch(`/api/train/results/${modelId}`)
+            .then(res => res.json())
+            .then(data => {
+                if(data.error) {
+                    showToast(data.error, 'error');
+                    return;
+                }
+
+                document.getElementById('model-name-display').textContent = data.model_name;
+                document.getElementById('model-date').textContent = data.created_at.replace('T', ' ').split('.')[0];
+
+                // Animate Metrics
+                const animateMetric = (id, val) => {
+                    const el = document.getElementById(id);
+                    if(el && val !== null) {
+                        gsap.to(el, {
+                            innerHTML: (val * 100).toFixed(1) + '%',
+                            duration: 1.5,
+                            snap: { innerHTML: 0.1 },
+                            ease: 'power1.inOut',
+                            onUpdate: function() {
+                                el.innerHTML = parseFloat(this.targets()[0].innerHTML).toFixed(1) + '%';
+                            }
+                        });
+                    }
+                };
+
+                animateMetric('metric-accuracy', data.accuracy);
+                animateMetric('metric-precision', data.precision_score);
+                animateMetric('metric-recall', data.recall);
+                animateMetric('metric-f1', data.f1_score);
+
+                // Feature Importance Chart
+                const importance = JSON.parse(data.features_json || '{}');
+                const labels = Object.keys(importance);
+                const values = Object.values(importance);
+
+                if(labels.length > 0) {
+                    new Chart(document.getElementById('chart-importance'), {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Importance Score',
+                                data: values,
+                                backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                                borderRadius: 4
+                            }]
+                        },
+                        options: { 
+                            indexAxis: 'y',
+                            responsive: true, 
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } }
+                        }
+                    });
+                } else {
+                    document.getElementById('chart-importance').parentElement.innerHTML = 
+                        '<div class="flex h-full items-center justify-center text-slate-500">Feature importance not available for this model type.</div>';
+                }
+
+                // Render Confusion Matrix
+                const cm = data.cm || [];
+                const table = document.getElementById('cm-table');
+                if(cm.length > 0) {
+                    let html = '<tr><th class="p-2 border border-slate-700 text-slate-400 text-xs">Actual \\ Pred</th>';
+                    for(let i=0; i<cm.length; i++) html += `<th class="p-2 border border-slate-700 text-slate-300 font-medium">${i}</th>`;
+                    html += '</tr>';
+                    
+                    // Find max for color intensity
+                    let maxVal = 0;
+                    for(let r=0; r<cm.length; r++) {
+                        for(let c=0; c<cm[r].length; c++) {
+                            if(cm[r][c] > maxVal) maxVal = cm[r][c];
+                        }
+                    }
+
+                    for(let r=0; r<cm.length; r++) {
+                        html += `<tr><th class="p-2 border border-slate-700 text-slate-300 font-medium">${r}</th>`;
+                        for(let c=0; c<cm[r].length; c++) {
+                            const val = cm[r][c];
+                            const intensity = val / (maxVal || 1);
+                            // Color mapping: diagonal (correct) = emerald, off-diagonal = rose
+                            let bgClass = '';
+                            let textClass = 'text-white';
+                            if (r === c) {
+                                // Correct predictions
+                                const opacity = Math.max(0.1, intensity).toFixed(2);
+                                bgClass = `background-color: rgba(16, 185, 129, ${opacity})`;
+                            } else {
+                                // Incorrect
+                                const opacity = Math.max(0.1, intensity).toFixed(2);
+                                bgClass = `background-color: rgba(244, 63, 94, ${opacity})`;
+                            }
+                            html += `<td class="p-3 border border-slate-700 font-bold ${textClass}" style="${bgClass}">${val}</td>`;
+                        }
+                        html += '</tr>';
+                    }
+                    table.innerHTML = html;
+                } else {
+                    table.parentElement.innerHTML = '<div class="text-slate-500">Confusion matrix not available.</div>';
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showToast("Failed to load model results.", 'error');
+            });
+    });
+</script>
+{% endif %}
+{% endblock %}

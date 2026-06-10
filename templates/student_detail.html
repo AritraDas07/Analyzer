@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Student Profile | Student Performance Analyzer{% endblock %}
+{% block page_title %}Student Profile #{{ student.id }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8">
+
+    <div class="flex items-center space-x-2 text-sm text-slate-400 mb-4">
+        <a href="{{ url_for('predictions') }}" class="hover:text-indigo-400 transition"><i class="fa-solid fa-arrow-left mr-1"></i> Back to Predictions</a>
+    </div>
+
+    <!-- Profile Header -->
+    <div class="premium-card relative overflow-hidden">
+        <div class="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-indigo-500/10 to-transparent pointer-events-none"></div>
+        
+        <div class="flex flex-col md:flex-row items-center md:items-start justify-between relative z-10">
+            <div class="flex items-center mb-6 md:mb-0">
+                <div class="w-24 h-24 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-4xl text-slate-500 shadow-xl shadow-slate-900/50 mr-6">
+                    {% if student.sex == 'F' or student.sex == 'f' %}
+                        <i class="fa-solid fa-user-graduate text-rose-400"></i>
+                    {% else %}
+                        <i class="fa-solid fa-user-graduate text-indigo-400"></i>
+                    {% endif %}
+                </div>
+                <div>
+                    <h2 class="text-3xl font-bold text-white mb-2">Student #{{ student.id }}</h2>
+                    <div class="flex space-x-4 text-sm text-slate-400">
+                        <span class="flex items-center"><i class="fa-solid fa-school mr-2"></i> {{ student.school }}</span>
+                        <span class="flex items-center"><i class="fa-solid fa-cake-candles mr-2"></i> {{ student.age }} years</span>
+                        <span class="flex items-center"><i class="fa-solid fa-map-location-dot mr-2"></i> {{ student.address | upper }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex flex-col items-end">
+                <div class="text-right mb-4">
+                    <p class="text-sm text-slate-400 mb-1">Risk Status</p>
+                    <div class="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-semibold 
+                        {% if student.risk_badge == 'Critical' %}badge-critical
+                        {% elif student.risk_badge == 'Warning' %}badge-warning
+                        {% else %}badge-success{% endif %}">
+                        {% if student.risk_badge == 'Critical' %}<i class="fa-solid fa-triangle-exclamation mr-2"></i>
+                        {% elif student.risk_badge == 'Warning' %}<i class="fa-solid fa-circle-exclamation mr-2"></i>
+                        {% else %}<i class="fa-solid fa-circle-check mr-2"></i>{% endif %}
+                        {{ student.risk_badge }}
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm text-slate-400 mb-1">Risk Score</p>
+                    <p class="text-3xl font-bold {% if student.risk_score >= 70 %}text-rose-400{% elif student.risk_score >= 40 %}text-amber-400{% else %}text-emerald-400{% endif %}">
+                        {{ student.risk_score | round(1) }}<span class="text-sm text-slate-500 ml-1">/ 100</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Recommendation -->
+    <div class="glass p-6 rounded-xl border border-indigo-500/30 bg-indigo-500/5 relative overflow-hidden">
+        <div class="absolute -left-4 -top-4 text-6xl text-indigo-500/10"><i class="fa-solid fa-quote-left"></i></div>
+        <div class="relative z-10 flex items-start">
+            <div class="mt-1 w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400 mr-4 flex-shrink-0">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div>
+                <h4 class="text-sm font-semibold text-indigo-300 mb-2 uppercase tracking-wider">AI Intervention Recommendation</h4>
+                <p class="text-lg text-white font-medium leading-relaxed" id="typewriter-text"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Performance Trajectory -->
+        <div class="premium-card">
+            <h3 class="text-lg font-semibold text-white mb-4 border-b border-slate-700/50 pb-3">Performance Trajectory</h3>
+            <div class="flex justify-between mb-4">
+                <div class="text-center">
+                    <p class="text-xs text-slate-500 uppercase tracking-wide">Period 1</p>
+                    <p class="text-xl font-bold text-white">{{ student.g1 }}</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-xs text-slate-500 uppercase tracking-wide">Period 2</p>
+                    <p class="text-xl font-bold text-white">{{ student.g2 }}</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-xs text-slate-500 uppercase tracking-wide">Predicted Final</p>
+                    <p class="text-xl font-bold text-indigo-400">{{ student.prediction }}</p>
+                </div>
+            </div>
+            <div class="h-64 relative">
+                <canvas id="chart-trajectory"></canvas>
+            </div>
+        </div>
+
+        <!-- Peer Comparison Radar -->
+        <div class="premium-card">
+            <h3 class="text-lg font-semibold text-white mb-4 border-b border-slate-700/50 pb-3">Peer Comparison</h3>
+            <div class="h-80 relative flex items-center justify-center">
+                <canvas id="chart-radar"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Detailed Factors -->
+    <div class="premium-card">
+        <h3 class="text-lg font-semibold text-white mb-6 border-b border-slate-700/50 pb-3">Contributing Factors</h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="space-y-4">
+                <h4 class="text-sm font-medium text-slate-400 uppercase tracking-wider">Academic Behavior</h4>
+                
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">Study Time</span>
+                    <span class="font-medium text-white">{{ student.studytime }} <span class="text-xs text-slate-500">(Avg: {{ avgs.study|round(1) }})</span></span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">Absences</span>
+                    <span class="font-medium {% if student.absences > 5 %}text-rose-400{% else %}text-white{% endif %}">{{ student.absences }} <span class="text-xs text-slate-500">(Avg: {{ avgs.abs|round(1) }})</span></span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">Past Failures</span>
+                    <span class="font-medium {% if student.failures > 0 %}text-rose-400{% else %}text-white{% endif %}">{{ student.failures }}</span>
+                </div>
+            </div>
+            
+            <div class="space-y-4">
+                <h4 class="text-sm font-medium text-slate-400 uppercase tracking-wider">Social & Lifestyle</h4>
+                
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">Going Out</span>
+                    <span class="font-medium text-white">{{ student.goout }} / 5</span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">Free Time</span>
+                    <span class="font-medium text-white">{{ student.freetime }} / 5</span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">Health Status</span>
+                    <span class="font-medium text-white">{{ student.health }} / 5</span>
+                </div>
+            </div>
+            
+            <div class="space-y-4">
+                <h4 class="text-sm font-medium text-slate-400 uppercase tracking-wider">Support Systems</h4>
+                
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">Family Support</span>
+                    <span class="font-medium text-white">{{ student.famsup | capitalize }}</span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">School Support</span>
+                    <span class="font-medium text-white">{{ student.schoolsup | capitalize }}</span>
+                </div>
+                <div class="flex justify-between items-center bg-slate-800/50 p-3 rounded-lg">
+                    <span class="text-sm text-slate-300">Extra Paid Classes</span>
+                    <span class="font-medium text-white">{{ student.paid | capitalize }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Typewriter effect for recommendation
+        const text = "{{ student.recommendation|default('No specific recommendation available.')|escape }}";
+        const el = document.getElementById('typewriter-text');
+        let i = 0;
+        function typeWriter() {
+            if (i < text.length) {
+                el.innerHTML += text.charAt(i);
+                i++;
+                setTimeout(typeWriter, 30);
+            }
+        }
+        typeWriter();
+
+        // Trajectory Chart
+        const g1 = {{ student.g1|default(0) }};
+        const g2 = {{ student.g2|default(0) }};
+        const g3_avg = {{ avgs.g3|default(0) }};
+        
+        let predVal = 0;
+        const predStr = "{{ student.prediction }}";
+        if(predStr === 'Pass') predVal = 14; // Mock value for visual
+        else if (predStr === 'Fail') predVal = 8;
+        else if (predStr.startsWith('A')) predVal = 18;
+        else if (predStr.startsWith('B')) predVal = 14.5;
+        else if (predStr.startsWith('C')) predVal = 12.5;
+        else if (predStr.startsWith('D')) predVal = 10.5;
+        else if (predStr.startsWith('F')) predVal = 8;
+
+        new Chart(document.getElementById('chart-trajectory'), {
+            type: 'line',
+            data: {
+                labels: ['Period 1', 'Period 2', 'Predicted Final'],
+                datasets: [
+                    {
+                        label: 'Student Grade',
+                        data: [g1, g2, predVal],
+                        borderColor: ChartColors.primary,
+                        backgroundColor: 'rgba(99, 102, 241, 0.2)',
+                        borderWidth: 3,
+                        tension: 0.3,
+                        fill: true,
+                        pointBackgroundColor: ChartColors.primary,
+                        pointRadius: 6
+                    },
+                    {
+                        label: 'Class Average',
+                        data: [{{ avgs.g1 }}, {{ avgs.g2 }}, g3_avg],
+                        borderColor: ChartColors.slate,
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        tension: 0.3,
+                        fill: false,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: { 
+                responsive: true, 
+                maintainAspectRatio: false,
+                scales: {
+                    y: { min: 0, max: 20 }
+                }
+            }
+        });
+
+        // Radar Chart
+        // Normalize values to 0-1 scale for comparison
+        const norm = (val, max) => (val / max);
+        
+        const studentData = [
+            norm({{ student.studytime }}, 4),
+            norm(Math.max(20 - {{ student.absences }}, 0), 20), // Inverted absences (higher is better)
+            norm(Math.max(3 - {{ student.failures }}, 0), 3),   // Inverted failures
+            {{ student.famsup == 'yes' and 1 or 0 }},
+            norm({{ student.health }}, 5),
+            {{ student.activities == 'yes' and 1 or 0 }}
+        ];
+
+        const avgData = [
+            norm({{ avgs.study }}, 4),
+            norm(Math.max(20 - {{ avgs.abs }}, 0), 20),
+            norm(Math.max(3 - {{ avgs.fail }}, 0), 3),
+            {{ avgs.fam }},
+            norm({{ avgs.hlth }}, 5),
+            {{ avgs.act }}
+        ];
+
+        new Chart(document.getElementById('chart-radar'), {
+            type: 'radar',
+            data: {
+                labels: ['Study Time', 'Attendance', 'Pass Rate', 'Family Support', 'Health', 'Activities'],
+                datasets: [
+                    {
+                        label: 'Student',
+                        data: studentData,
+                        backgroundColor: 'rgba(99, 102, 241, 0.4)',
+                        borderColor: ChartColors.primary,
+                        pointBackgroundColor: ChartColors.primary,
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Class Average',
+                        data: avgData,
+                        backgroundColor: 'rgba(71, 85, 105, 0.2)',
+                        borderColor: ChartColors.slate,
+                        borderWidth: 2,
+                        borderDash: [5, 5]
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        angleLines: { color: 'rgba(51, 65, 85, 0.5)' },
+                        grid: { color: 'rgba(51, 65, 85, 0.5)' },
+                        pointLabels: { color: '#CBD5E1', font: { size: 12, family: "'Inter', sans-serif" } },
+                        ticks: { display: false, min: 0, max: 1 }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ' Relative Score';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

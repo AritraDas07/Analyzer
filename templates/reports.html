@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Reports | Student Performance Analyzer{% endblock %}
+{% block page_title %}Export & Reports{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-8">
+
+    <div class="premium-card relative overflow-hidden bg-gradient-to-br from-slate-800 to-slate-900 border-t-4 border-t-indigo-500">
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl"></div>
+        <div class="relative z-10 flex flex-col md:flex-row items-center">
+            <div class="w-20 h-20 rounded-2xl bg-indigo-500/20 flex items-center justify-center text-4xl text-indigo-400 mr-6 shadow-lg shadow-indigo-500/20 mb-4 md:mb-0">
+                <i class="fa-solid fa-file-invoice"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-white mb-2">Generate Insights Report</h2>
+                <p class="text-slate-400">Export student performance metrics, risk predictions, and AI recommendations to PDF or Excel format for stakeholders and teachers.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- PDF Report -->
+        <div class="premium-card flex flex-col h-full">
+            <div class="flex items-center mb-6">
+                <div class="w-12 h-12 rounded-xl bg-rose-500/10 flex items-center justify-center text-rose-500 text-xl mr-4">
+                    <i class="fa-solid fa-file-pdf"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold text-white">Executive Summary PDF</h3>
+                    <p class="text-xs text-slate-400">Best for printing & presentations</p>
+                </div>
+            </div>
+            
+            <p class="text-sm text-slate-300 leading-relaxed mb-6 flex-1">
+                Generates a beautifully formatted PDF document including overall statistics, the critical at-risk student list, and top targeted interventions.
+            </p>
+            
+            <form action="{{ url_for('api_reports_pdf') }}" method="POST" class="mt-auto" onsubmit="showGeneratingToast('PDF')">
+                <label class="block text-sm font-medium text-slate-400 mb-2">Select Dataset</label>
+                <div class="flex space-x-3">
+                    <select name="dataset_id" class="floating-input flex-1 px-3 py-2 rounded-lg text-sm bg-slate-900 border-slate-700" required>
+                        <option value="">Select...</option>
+                        {% for ds in datasets %}
+                            <option value="{{ ds.id }}">{{ ds.filename }} ({{ ds.upload_date.split('T')[0] }})</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="bg-rose-500 hover:bg-rose-600 text-white px-5 py-2 rounded-lg font-medium text-sm transition flex items-center shadow-lg shadow-rose-500/20">
+                        <i class="fa-solid fa-download mr-2"></i> Export
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Excel Report -->
+        <div class="premium-card flex flex-col h-full">
+            <div class="flex items-center mb-6">
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-500 text-xl mr-4">
+                    <i class="fa-solid fa-file-excel"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-semibold text-white">Full Data Export (Excel)</h3>
+                    <p class="text-xs text-slate-400">Best for deep analysis & spreadsheets</p>
+                </div>
+            </div>
+            
+            <p class="text-sm text-slate-300 leading-relaxed mb-6 flex-1">
+                Downloads a multi-sheet Excel workbook containing the executive summary, model predictions, risk scores, and the raw dataset.
+            </p>
+            
+            <form action="{{ url_for('api_reports_excel') }}" method="POST" class="mt-auto" onsubmit="showGeneratingToast('Excel')">
+                <label class="block text-sm font-medium text-slate-400 mb-2">Select Dataset</label>
+                <div class="flex space-x-3">
+                    <select name="dataset_id" class="floating-input flex-1 px-3 py-2 rounded-lg text-sm bg-slate-900 border-slate-700" required>
+                        <option value="">Select...</option>
+                        {% for ds in datasets %}
+                            <option value="{{ ds.id }}">{{ ds.filename }} ({{ ds.upload_date.split('T')[0] }})</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-white px-5 py-2 rounded-lg font-medium text-sm transition flex items-center shadow-lg shadow-emerald-500/20">
+                        <i class="fa-solid fa-download mr-2"></i> Export
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function showGeneratingToast(type) {
+        showToast(`Generating ${type} report. Your download will start shortly.`, "success");
+    }
+</script>
+{% endblock %}

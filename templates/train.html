@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}Train Model | Student Performance Analyzer{% endblock %}
+{% block page_title %}Machine Learning Module{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-8">
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Configuration Panel -->
+        <div class="lg:col-span-1 space-y-6">
+            <div class="premium-card">
+                <h3 class="text-lg font-semibold text-white mb-4 border-b border-slate-700/50 pb-3">Training Configuration</h3>
+                
+                <form id="train-form" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Dataset</label>
+                        <select id="dataset_id" class="floating-input w-full px-3 py-2 rounded-lg text-sm bg-slate-900 border-slate-700" required>
+                            <option value="">Select Dataset...</option>
+                            {% for ds in datasets %}
+                                <option value="{{ ds.id }}">{{ ds.filename }} ({{ ds.row_count }} rows)</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Algorithm</label>
+                        <select id="model_type" class="floating-input w-full px-3 py-2 rounded-lg text-sm bg-slate-900 border-slate-700">
+                            <option value="Random Forest">Random Forest Classifier</option>
+                            <option value="Logistic Regression">Logistic Regression</option>
+                            <option value="Decision Tree">Decision Tree Classifier</option>
+                            <option value="SVM">Support Vector Machine (SVM)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2">Prediction Task</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="task_type" value="binary" checked class="text-indigo-500 bg-slate-800 border-slate-700 focus:ring-indigo-500">
+                                <span class="text-sm text-slate-300">Binary (Pass/Fail)</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="radio" name="task_type" value="ordinal" class="text-indigo-500 bg-slate-800 border-slate-700 focus:ring-indigo-500">
+                                <span class="text-sm text-slate-300">5-Class (A/B/C/D/F)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-2 flex justify-between">
+                            <span>Test Split Size</span>
+                            <span id="split-val" class="text-indigo-400">20%</span>
+                        </label>
+                        <input type="range" id="test_size" min="10" max="40" value="20" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-indigo-500" oninput="document.getElementById('split-val').textContent = this.value + '%'">
+                    </div>
+
+                    <button type="submit" id="start-btn" class="btn-primary w-full py-2.5 rounded-lg font-medium text-sm mt-4">
+                        <i class="fa-solid fa-play mr-2"></i> Start Training
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Status Panel -->
+        <div class="lg:col-span-2">
+            <div class="premium-card h-full flex flex-col relative overflow-hidden">
+                <h3 class="text-lg font-semibold text-white mb-4 border-b border-slate-700/50 pb-3">Training Status</h3>
+                
+                <!-- Idle State -->
+                <div id="status-idle" class="flex-1 flex flex-col items-center justify-center text-center py-10">
+                    <div class="w-20 h-20 rounded-full bg-slate-800/50 flex items-center justify-center mb-4 text-slate-600 text-3xl border border-slate-700 border-dashed">
+                        <i class="fa-solid fa-code-branch"></i>
+                    </div>
+                    <h4 class="text-slate-300 font-medium mb-1">Ready to Train</h4>
+                    <p class="text-sm text-slate-500 max-w-sm">Configure your model parameters on the left and click Start Training.</p>
+                </div>
+
+                <!-- Active State -->
+                <div id="status-active" class="hidden flex-1 flex flex-col justify-center">
+                    <div class="mb-8">
+                        <div class="flex justify-between items-end mb-2">
+                            <span class="text-sm font-medium text-indigo-400" id="progress-text">Initializing...</span>
+                            <span class="text-xs font-medium text-slate-400" id="progress-pct">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2.5 border border-slate-700/50 overflow-hidden">
+                            <div id="progress-bar" class="bg-indigo-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-center space-x-3 text-sm text-slate-400" id="step-1">
+                            <i class="fa-solid fa-circle-check text-slate-600 w-5"></i>
+                            <span>Loading Dataset</span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-sm text-slate-400" id="step-2">
+                            <i class="fa-solid fa-circle-check text-slate-600 w-5"></i>
+                            <span>Preprocessing & Encoding</span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-sm text-slate-400" id="step-3">
+                            <i class="fa-solid fa-circle-check text-slate-600 w-5"></i>
+                            <span>Fitting Model</span>
+                        </div>
+                        <div class="flex items-center space-x-3 text-sm text-slate-400" id="step-4">
+                            <i class="fa-solid fa-circle-check text-slate-600 w-5"></i>
+                            <span>Evaluating Metrics</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('train-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const dataset_id = document.getElementById('dataset_id').value;
+        if(!dataset_id) {
+            showToast("Please select a dataset first.", "error");
+            return;
+        }
+
+        // Setup UI
+        document.getElementById('status-idle').classList.add('hidden');
+        document.getElementById('status-active').classList.remove('hidden');
+        document.getElementById('start-btn').disabled = true;
+        document.getElementById('start-btn').innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i> Training...';
+        
+        // Reset steps
+        for(let i=1; i<=4; i++) {
+            const step = document.getElementById(`step-${i}`);
+            step.classList.remove('text-indigo-400', 'text-emerald-400');
+            step.classList.add('text-slate-400');
+            step.querySelector('i').className = 'fa-solid fa-circle-check text-slate-600 w-5';
+        }
+
+        const payload = {
+            dataset_id: dataset_id,
+            model_type: document.getElementById('model_type').value,
+            task_type: document.querySelector('input[name="task_type"]:checked').value,
+            test_size: document.getElementById('test_size').value
+        };
+
+        fetch('/api/train', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.error) {
+                showToast(data.error, "error");
+                resetUI();
+                return;
+            }
+            pollStatus(data.job_id);
+        })
+        .catch(err => {
+            showToast("Training request failed.", "error");
+            resetUI();
+        });
+    });
+
+    function pollStatus(job_id) {
+        const interval = setInterval(() => {
+            fetch(`/api/train/status/${job_id}`)
+                .then(res => res.json())
+                .then(data => {
+                    if(data.error || data.status === 'error') {
+                        clearInterval(interval);
+                        showToast(data.message || "An error occurred during training.", "error");
+                        resetUI();
+                        return;
+                    }
+
+                    // Update UI
+                    document.getElementById('progress-bar').style.width = `${data.progress}%`;
+                    document.getElementById('progress-pct').textContent = `${data.progress}%`;
+                    document.getElementById('progress-text').textContent = data.message;
+
+                    // Update Steps
+                    updateStep(1, data.progress >= 10);
+                    updateStep(2, data.progress >= 40);
+                    updateStep(3, data.progress >= 70);
+                    updateStep(4, data.progress >= 90);
+
+                    if(data.status === 'completed') {
+                        clearInterval(interval);
+                        updateStep(4, true);
+                        showToast("Model trained successfully!", "success");
+                        setTimeout(() => {
+                            window.location.href = `/results?model_id=${data.model_id}`;
+                        }, 1000);
+                    }
+                });
+        }, 500);
+    }
+
+    function updateStep(stepNum, isActive) {
+        const step = document.getElementById(`step-${stepNum}`);
+        if(isActive) {
+            step.classList.remove('text-slate-400');
+            step.classList.add('text-indigo-400');
+            step.querySelector('i').className = 'fa-solid fa-circle-check text-indigo-500 w-5';
+            
+            // Mark previous steps as done
+            for(let i=1; i<stepNum; i++) {
+                const prevStep = document.getElementById(`step-${i}`);
+                prevStep.classList.remove('text-indigo-400');
+                prevStep.classList.add('text-emerald-400');
+                prevStep.querySelector('i').className = 'fa-solid fa-circle-check text-emerald-500 w-5';
+            }
+        }
+    }
+
+    function resetUI() {
+        document.getElementById('status-idle').classList.remove('hidden');
+        document.getElementById('status-active').classList.add('hidden');
+        document.getElementById('start-btn').disabled = false;
+        document.getElementById('start-btn').innerHTML = '<i class="fa-solid fa-play mr-2"></i> Start Training';
+    }
+</script>
+{% endblock %}
